@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inura Manjitha Photography – Invoice Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,700&family=Monsieur+La+Doulaise&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* Signature font: download "Buongiorno Rastellino" from freedafonts.com and put the file in /fonts/BuongiornoRastellino.ttf */
+@font-face{
+  font-family:'Buongiorno Rastellino';
+  src:url('fonts/BuongiornoRastellino.ttf') format('truetype'),
+      url('fonts/BuongiornoRastellino.otf') format('opentype');
+  font-display:swap;
+}
+:root{--bg:#f0ede8;--band:#d5c3b0;--ink:#3a3632;--panel:#fff;--line:#e2dcd3;--accent:#8a6d4f;}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Open Sans',sans-serif;background:#e7e2db;color:var(--ink)}
+header.app{background:var(--ink);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header.app h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.05em}
+.layout{display:grid;grid-template-columns:420px 1fr;gap:20px;padding:20px;max-width:1500px;margin:auto}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+label{display:block;font-size:12px;font-weight:600;margin:8px 0 3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-size:13px;font-weight:600;padding:9px 14px;border:0;border-radius:6px;cursor:pointer;background:var(--accent);color:#fff}
+button.sec{background:#eee;color:var(--ink)}
+button.danger{background:#b9473e}
+button.sm{padding:5px 9px;font-size:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.item{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;background:#faf8f5}
+.item .row3{display:grid;grid-template-columns:1fr 80px 100px;gap:8px}
+.hint{font-size:11px;color:#777;margin-top:4px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{background:#eee;color:var(--ink)}
+.tabs button.on{background:var(--accent);color:#fff}
+table.pk{width:100%;border-collapse:collapse;font-size:12px}
+table.pk td,table.pk th{padding:5px;border-bottom:1px solid var(--line);text-align:left}
+#admin{display:none}
+.adminmode #formCol,.adminmode #previewCard,.adminmode .invbtn{display:none!important}
+.adminmode .layout{grid-template-columns:1fr}
+.pkgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.pkgrid{grid-template-columns:1fr}}
+.pkcol{border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf8f5}
+.pkcol h3{margin:0 0 10px;font-size:14px}
+.addrow{display:grid;grid-template-columns:1fr 90px auto;gap:6px;margin-bottom:10px}
+.pkcol .ps{margin-bottom:8px}
+.tabs{flex-wrap:wrap}
+.adminmode.showprev #previewCard{display:block!important;position:sticky;top:10px}
+.adminmode.showprev #rightCol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1100px){.adminmode.showprev #rightCol{grid-template-columns:1fr}.adminmode.showprev #previewCard{position:static}}
+.livebadge{display:inline-block;background:#e8f1e4;color:#3d6b2e;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;margin-bottom:8px}
+
+/* ===== Bill (A4 @ 96dpi = 794 x 1123) ===== */
+.stage-wrap{overflow:hidden}
+#stage{transform-origin:top left}
+#bill{width:794px;min-height:1123px;background:var(--bg);position:relative;padding:28px 79px 50px;color:var(--ink);font-family:'Open Sans',sans-serif;letter-spacing:.07em;display:flex;flex-direction:column}
+.logo{text-align:center;position:relative}
+.logo img{width:360px;height:auto;display:block;margin:0 auto}
+.logo .script{font-family:'Monsieur La Doulaise','Mrs Saint Delafield',cursive;font-size:76px;line-height:100px;color:#000;letter-spacing:0}
+.logo .photo{font-size:9px;letter-spacing:.9em;font-weight:700;border-top:1px solid #000;width:340px;margin:0 auto;padding-top:2px;color:#000}
+.bname{font-family:'Montserrat',sans-serif;font-weight:500;font-size:23px;letter-spacing:.2em;text-align:center;margin-top:18px}
+.bsub{text-align:center;font-style:italic;font-weight:700;font-size:12px;letter-spacing:.25em;margin-top:6px}
+.addr{margin-top:40px;font-size:14px;line-height:1.5;letter-spacing:.08em;white-space:pre-line}
+.addr b{font-weight:700}
+.meta{display:flex;justify-content:space-between;margin-top:46px;font-size:14px}
+.meta .l b{display:block;font-weight:700;margin-bottom:10px}
+.meta table{border-collapse:collapse}
+.meta td{padding:1px 0 1px 12px;text-align:right}
+.meta td.k{font-weight:400}
+.meta tr.no td{font-weight:700}
+.band{background:var(--band);font-weight:700;font-size:14px;display:flex;padding:15px 36px;margin:44px 0 0;letter-spacing:.1em}
+.cols,.rowx{display:grid;grid-template-columns:1fr 130px 80px 120px}
+.cols span:nth-child(n+2),.rowx span:nth-child(n+2){text-align:center}
+.cols span:last-child,.rowx span:last-child{text-align:right}
+.band.cols{display:grid;margin-top:44px}
+.rowx{padding:0 36px;font-size:14px;margin-top:22px;line-height:1.3;align-items:start}
+.spacer{flex:1;min-height:50px}
+.sub{display:flex;justify-content:space-between;padding:0 36px;font-weight:700;font-size:14px;margin-bottom:34px}
+.band.total{justify-content:flex-end;gap:46px;margin:0;padding:15px 24px 15px 36px}
+.bank{margin-top:50px;padding-left:21px;font-size:14px;line-height:1.5}
+.bank b{font-weight:700;display:block;margin-bottom:2px}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-left:21px}
+.terms{font-size:14px;line-height:1.5;max-width:480px}
+.terms b{display:block;font-weight:700;margin-bottom:2px}
+.thanks{text-align:center;font-weight:700;font-size:14px;width:260px}
+.sign{display:inline-block;font-family:'Buongiorno Rastellino','Mrs Saint Delafield',cursive;font-size:46px;letter-spacing:0;font-weight:400;margin-top:34px;line-height:1.2;white-space:nowrap;transform:rotate(-16deg);transform-origin:center center}
+</style>
+</head>
+<body>
+<header class="app">
+  <h1>📷 INVOICE GENERATOR</h1>
+  <div class="btns" style="margin:0">
+    <button class="sec invbtn" id="newBill">New Bill</button>
+    <button class="invbtn" id="dlJpg">⬇ Download JPG</button>
+    <button class="invbtn" id="dlPdf">⬇ Download PDF</button>
+    <button class="sec" id="adminBtn">⚙ Admin</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div id="formCol">
+    <!-- Bill form -->
+    <div class="card">
+      <h2>Bill details</h2>
+      <label>Issued To</label>
+      <input id="issued" placeholder="e.g. Mr. Supun Palihawadana">
+      <div class="row2">
+        <div><label>Invoice No</label><input id="invNo"></div>
+        <div></div>
+        <div><label>Date</label><input type="date" id="date"></div>
+        <div><label>Due Date</label><input type="date" id="due"></div>
+      </div>
+      <div class="hint">The date is filled in automatically with today's date. Select the due date using the date picker.</div>
+    </div>
+
+    <div class="card">
+      <h2>Items</h2>
+      <div id="items"></div>
+      <button id="addItem" class="sec">+ Add item</button>
+    </div>
+  </div>
+
+  <div id="rightCol">
+    <!-- Admin -->
+    <div class="card" id="loginBox" style="display:none;max-width:420px">
+      <h2>Admin login</h2>
+      <label>Username</label><input id="lgUser" autocomplete="username">
+      <label>Password</label><input type="password" id="lgPass" autocomplete="current-password">
+      <div class="btns"><button id="lgGo">Login</button></div>
+      <div class="hint" id="lgMsg" style="color:#b9473e"></div>
+      <div class="hint" id="lgDef">First time? Username: <b>admin</b> / Password: <b>admin123</b> (change it in Admin → Account).</div>
+    </div>
+    <div class="card" id="admin">
+      <div class="tabs">
+        <button class="on" data-t="pk">Packages</button>
+        <button data-t="bi">Issued Bills</button>
+        <button data-t="bz">Business details</button>
+        <button data-t="ac">Account</button>
+        <button data-t="bk">Backup</button>
+        <button class="danger" id="logoutBtn" style="margin-left:auto">Logout</button>
+      </div>
+      <div id="t-pk">
+        <div class="pkgrid">
+          <div class="pkcol" data-cat="Frame">
+            <h3>🖼 Frame packages</h3>
+            <div class="addrow"><input class="pn" placeholder="Package name"><input class="pp" type="number" min="0" placeholder="Price"><button class="pa">Add</button></div>
+            <input class="ps" placeholder="🔍 Search frame packages...">
+            <table class="pk"><thead><tr><th>Package</th><th>Price</th><th></th></tr></thead><tbody class="pb"></tbody></table>
+          </div>
+          <div class="pkcol" data-cat="Photography">
+            <h3>📷 Photography packages</h3>
+            <div class="addrow"><input class="pn" placeholder="Package name"><input class="pp" type="number" min="0" placeholder="Price"><button class="pa">Add</button></div>
+            <input class="ps" placeholder="🔍 Search photography packages...">
+            <table class="pk"><thead><tr><th>Package</th><th>Price</th><th></th></tr></thead><tbody class="pb"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div id="t-bi" style="display:none">
+        <input id="biSearch" placeholder="🔍 Search by customer, invoice no, item or date...">
+        <div class="hint" id="biCount"></div>
+        <div style="overflow-x:auto"><table class="pk"><thead><tr><th>Inv #</th><th>Date</th><th>Customer</th><th>Purchased</th><th>Total (LKR)</th><th></th></tr></thead><tbody id="biBody"></tbody></table></div>
+      </div>
+      <div id="t-bz" style="display:none">
+        <span class="livebadge">● Live sample preview on the right – press Save to keep your changes</span>
+        <label>Name (big heading)</label><input id="sName">
+        <label>Sub title</label><input id="sSub">
+        <label>Address block (multi-line)</label><textarea id="sAddr" rows="5"></textarea>
+        <label>Bank details (multi-line)</label><textarea id="sBank" rows="4"></textarea>
+        <label>Terms &amp; Conditions</label><textarea id="sTerms" rows="3"></textarea>
+        <label>Signature text</label><input id="sSign">
+        <label>Logo image (optional – replaces the default logo; use a PNG with a transparent background)</label><input type="file" id="sLogo" accept="image/*">
+        <div class="btns"><button id="sSave">Save</button><button class="sec" id="sRevert">Revert</button><button class="sec" id="sLogoClear">Reset to default logo</button></div>
+      </div>
+      <div id="t-bk" style="display:none">
+        <p class="hint">Packages, settings and issued bills are saved in this browser only. To move to another PC or phone, use Export → Import.</p>
+        <div class="btns"><button id="exp">Export JSON</button><button class="sec" id="impBtn">Import JSON</button><input type="file" id="imp" accept=".json" style="display:none"></div>
+      </div>
+      <div id="t-ac" style="display:none;max-width:420px">
+        <label>Current password</label><input type="password" id="acCur" autocomplete="current-password">
+        <label>New username</label><input id="acUser" autocomplete="username">
+        <label>New password</label><input type="password" id="acPass" autocomplete="new-password">
+        <div class="btns"><button id="acSave">Update login</button></div>
+        <div class="hint">This login only protects the admin screen in the browser. It is not strong security on a free static host.</div>
+      </div>
+    </div>
+
+    <div class="card" id="previewCard">
+      <h2>Preview</h2>
+      <div class="stage-wrap" id="wrap">
+        <div id="stage">
+          <div id="bill">
+            <div class="logo" id="bLogo"></div>
+            <div class="bname" id="bName"></div>
+            <div class="bsub" id="bSub"></div>
+            <div class="addr" id="bAddr"></div>
+            <div class="meta">
+              <div class="l"><b>ISSUED TO:</b><span id="bIssued"></span></div>
+              <table>
+                <tr class="no"><td class="k">INVOICE NO:</td><td id="bNo"></td></tr>
+                <tr><td class="k">DATE:</td><td id="bDate"></td></tr>
+                <tr><td class="k">DUE DATE:</td><td id="bDue"></td></tr>
+              </table>
+            </div>
+            <div class="band cols"><span>DESCRIPTION</span><span>UNIT PRICE</span><span>QTY</span><span>TOTAL</span></div>
+            <div id="bRows"></div>
+            <div class="spacer"></div>
+            <div class="sub"><span>SUBTOTAL</span><span id="bSub2"></span></div>
+            <div class="band total"><span>TOTAL</span><span id="bTotal"></span></div>
+            <div class="bank"><b>BANK DETAILS</b><span id="bBank" style="white-space:pre-line"></span></div>
+            <div class="foot">
+              <div class="terms"><b>Trems &amp; Conditions</b><span id="bTerms"></span></div>
+              <div class="thanks">THANK YOU<div class="sign" id="bSign"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const DEF_SETTINGS={
+  name:'INURA MANJITHA', sub:'Photographer',
+  addr:'<b>Inura Manjitha Photography</b>\nNo. 91/1, Ihala Imbulgoda, Imbulgoda,\nGampaha.\nEmail - inuramanjithaphtotography@gmail.com\nTel - 070 324 6488 / 076 324 6488',
+  bank:'Account No: 8002865948\nAccount Name: J A I M Jayasinghe\nCommercial Bank - Gampaha Branch',
+  terms:'50% of the total amount should be paid as advance payment at least one week before the due date.',
+  sign:'I. M. Jayasinghe', logo:''
+};
+const DEFAULT_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABEwAAAKTCAYAAAADuZ16AAAYoUlEQVR42u3dXY9d1WHG8ed4jI2NwQ6lBAgk4SUvJCQR0Eqtoka9SNWLXvQz9Mv1M1SRKiU3oWoS8koaQolDTGwgGAzUBBgzpxdrbc2Zx8f2GGjayr+fZM14n3PG0tHS+Kz/XnvtVZJ1AAAAAG5N6ySrJLtJHk1yLsmRI94XAAAAgIMEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJAAAAQBFMAAAAAIpgAgAAAFAEEwAAAIAimAAAAAAUwQQAAACgCCYAAAAARTABAAAAKIIJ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';
+let settings={...DEF_SETTINGS,...LS.get('inv_settings',{})};
+let packages=LS.get('inv_packages',[{id:1,cat:'Frame',name:'5*7 Frame with Print & Laminate(Cold)',price:600}]);
+let items=[{cat:'Frame',pkgId:'',desc:'',price:0,qty:1}];
+let editId=null;
+
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dmy=v=>{if(!v)return'';const[y,m,d]=v.split('-');return `${d}.${m}.${y}`};
+const todayISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const nextNo=()=>String(LS.get('inv_counter',1)).padStart(4,'0');
+
+/* ---------- init form ---------- */
+function resetForm(){
+  $('issued').value='';
+  $('invNo').value=nextNo();
+  $('date').value=todayISO();
+  const d=new Date();d.setDate(d.getDate()+4);
+  $('due').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  items=[{cat:'Frame',pkgId:'',desc:'',price:0,qty:1}];
+  renderItems();render();
+}
+
+/* ---------- items editor ---------- */
+function renderItems(){
+  $('items').innerHTML=items.map((it,i)=>{
+    const opts=packages.filter(p=>p.cat===it.cat).map(p=>`<option value="${p.id}" ${String(p.id)===String(it.pkgId)?'selected':''}>${esc(p.name)} – ${fmt(p.price)}</option>`).join('');
+    return `<div class="item">
+      <div class="row2">
+        <div><label>Type</label><select data-i="${i}" data-f="cat"><option ${it.cat==='Frame'?'selected':''}>Frame</option><option ${it.cat==='Photography'?'selected':''}>Photography</option></select></div>
+        <div><label>Package</label><select data-i="${i}" data-f="pkg"><option value="">— select —</option>${opts}</select></div>
+      </div>
+      <label>Description</label><input data-i="${i}" data-f="desc" value="${esc(it.desc)}">
+      <div class="row3" style="margin-top:6px">
+        <div><label>Unit price</label><input type="number" min="0" data-i="${i}" data-f="price" value="${it.price}"></div>
+        <div><label>Qty</label><input type="number" min="1" data-i="${i}" data-f="qty" value="${it.qty}"></div>
+        <div><label>Total</label><input disabled value="${fmt(it.price*it.qty)}"></div>
+      </div>
+      <div class="btns"><button class="sm danger" data-del="${i}">Remove</button></div>
+    </div>`}).join('');
+}
+$('items').addEventListener('input',e=>{
+  const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(isNaN(i))return;
+  if(f==='desc')items[i].desc=t.value;
+  if(f==='price'||f==='qty'){items[i][f]=+t.value||0;
+    const tot=t.closest('.item').querySelectorAll('input')[3];
+    // update total box without losing focus
+    const it=items[i];t.closest('.item').querySelector('input[disabled]').value=fmt(it.price*it.qty);}
+  render();
+});
+$('items').addEventListener('change',e=>{
+  const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(isNaN(i))return;
+  if(f==='cat'){items[i].cat=t.value;items[i].pkgId='';renderItems();}
+  if(f==='pkg'){const p=packages.find(p=>String(p.id)===t.value);
+    if(p){items[i].pkgId=p.id;items[i].desc=p.name;items[i].price=p.price;}else items[i].pkgId='';
+    renderItems();}
+  render();
+});
+$('items').addEventListener('click',e=>{
+  if(e.target.dataset.del!==undefined){items.splice(+e.target.dataset.del,1);if(!items.length)items.push({cat:'Frame',pkgId:'',desc:'',price:0,qty:1});renderItems();render();}
+});
+$('addItem').onclick=()=>{items.push({cat:'Frame',pkgId:'',desc:'',price:0,qty:1});renderItems();};
+
+/* ---------- bill render ---------- */
+function render(draft){
+  const s=draft||settings;
+  const sample=document.body.classList.contains('adminmode');
+  const its=sample?[{desc:'5*7 Frame with Print & Laminate(Cold)',price:600,qty:25}]:items;
+  $('bLogo').innerHTML=`<img src="${s.logo||DEFAULT_LOGO}" alt="logo">`;
+  $('bName').textContent=s.name;$('bSub').textContent=s.sub;
+  $('bAddr').innerHTML=s.addr;
+  $('bIssued').textContent=sample?'Mr. Sample Customer':$('issued').value;
+  $('bNo').textContent=$('invNo').value;
+  $('bDate').textContent=dmy($('date').value);
+  $('bDue').textContent=dmy($('due').value);
+  let total=0;
+  $('bRows').innerHTML=its.filter(it=>it.desc||it.price).map(it=>{const t=it.price*it.qty;total+=t;
+    return `<div class="rowx"><span>${esc(it.desc)}</span><span>${fmt(it.price)}</span><span>${it.qty}</span><span>${fmt(t)}</span></div>`}).join('');
+  $('bSub2').textContent='LKR '+fmt(total);
+  $('bTotal').textContent='LKR '+fmt(total)+'/=';
+  $('bBank').innerHTML='<span style="white-space:pre-line">'+esc(s.bank)+'</span>';
+  $('bTerms').textContent=s.terms;
+  $('bSign').textContent=s.sign;
+  fit();
+}
+['issued','invNo','date','due'].forEach(id=>$(id).addEventListener('input',()=>render()));
+
+function fit(){
+  const w=$('wrap').clientWidth;if(!w)return;const sc=Math.min(1,w/794);
+  $('stage').style.transform=`scale(${sc})`;
+  $('wrap').style.height=($('bill').offsetHeight*sc)+'px';
+}
+window.addEventListener('resize',fit);
+
+/* ---------- export ---------- */
+async function capture(){
+  await document.fonts.ready;
+  return html2canvas($('bill'),{scale:2,backgroundColor:'#f0ede8',useCORS:true,
+    onclone:d=>{d.getElementById('stage').style.transform='none';}});
+}
+function fname(ext){return `Invoice-${($('invNo').value||'0000')}-${($('issued').value||'client').replace(/[^\w]+/g,'_')}.${ext}`}
+function saveHistory(){
+  const its=items.filter(it=>it.desc||it.price);if(!its.length)return;
+  const rec={no:$('invNo').value,issued:$('issued').value.trim(),date:$('date').value,due:$('due').value,
+    items:its.map(({cat,desc,price,qty})=>({cat,desc,price,qty})),total:its.reduce((a,it)=>a+it.price*it.qty,0),savedAt:Date.now()};
+  const h=LS.get('inv_history',[]).filter(x=>x.no!==rec.no);h.push(rec);LS.set('inv_history',h);
+}
+function bump(){saveHistory();const n=parseInt($('invNo').value,10);if(!isNaN(n)&&n>=LS.get('inv_counter',1))LS.set('inv_counter',n+1);}
+$('dlJpg').onclick=async()=>{
+  const c=await capture();
+  const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.95);a.download=fname('jpg');a.click();bump();
+};
+$('dlPdf').onclick=async()=>{
+  const c=await capture();const {jsPDF}=window.jspdf;
+  const w=210,h=Math.max(297,w*c.height/c.width);
+  const pdf=new jsPDF({unit:'mm',format:[w,h],orientation:'p'});
+  pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,w,w*c.height/c.width);
+  pdf.save(fname('pdf'));bump();
+};
+let nbArm=false,nbT=null;
+$('newBill').onclick=()=>{
+  if(nbArm){nbArm=false;$('newBill').textContent='New Bill';resetForm();return;}
+  nbArm=true;$('newBill').textContent='Click again to confirm';
+  clearTimeout(nbT);nbT=setTimeout(()=>{nbArm=false;$('newBill').textContent='New Bill';},3000);
+};
+
+/* ---------- admin ---------- */
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return 'plain:'+t;}}
+async function getAuth(){return LS.get('inv_auth',null)||{user:'admin',hash:await sha('admin:admin123')};}
+let loggedIn=false;
+function openAdmin(){
+  $('loginBox').style.display='none';$('admin').style.display='block';
+  document.body.classList.add('adminmode');
+  document.body.classList.toggle('showprev',$('t-bz').style.display==='block');
+  $('adminBtn').textContent='← Back to Invoice';loadSettingsForm();renderPk();renderBills();render();setTimeout(fit,30);
+}
+function closeAdmin(){
+  $('admin').style.display='none';$('loginBox').style.display='none';
+  document.body.classList.remove('adminmode','showprev');
+  $('adminBtn').textContent='⚙ Admin';renderItems();render();
+}
+$('adminBtn').onclick=()=>{
+  if($('admin').style.display==='block'){closeAdmin();return;}
+  if(loggedIn){openAdmin();return;}
+  const b=$('loginBox');b.style.display=b.style.display==='block'?'none':'block';
+  if(b.style.display==='block'){$('lgMsg').textContent='';$('lgDef').style.display=LS.get('inv_auth',null)?'none':'block';$('lgUser').focus();}
+};
+async function doLogin(){
+  const u=$('lgUser').value.trim(),pw=$('lgPass').value,a=await getAuth();
+  if(u===a.user&&(await sha(u+':'+pw))===a.hash){loggedIn=true;$('lgPass').value='';openAdmin();}
+  else $('lgMsg').textContent='Wrong username or password.';
+}
+$('lgGo').onclick=doLogin;
+['lgUser','lgPass'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();}));
+$('logoutBtn').onclick=()=>{loggedIn=false;$('lgUser').value='';closeAdmin();toast('Logged out');};
+$('acSave').onclick=async()=>{
+  const a=await getAuth(),cur=$('acCur').value,u=$('acUser').value.trim(),pw=$('acPass').value;
+  if((await sha(a.user+':'+cur))!==a.hash){toast('Current password is wrong');return;}
+  if(!u||pw.length<4){toast('Enter a username and a password (4+ characters)');return;}
+  LS.set('inv_auth',{user:u,hash:await sha(u+':'+pw)});
+  $('acCur').value=$('acUser').value=$('acPass').value='';toast('Login updated');
+};
+document.querySelectorAll('.tabs button[data-t]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button[data-t]').forEach(x=>x.classList.toggle('on',x===b));
+  ['pk','bi','bz','ac','bk'].forEach(t=>$('t-'+t).style.display=t===b.dataset.t?'block':'none');
+  document.body.classList.toggle('showprev',b.dataset.t==='bz');
+  if(b.dataset.t==='bz')loadSettingsForm();
+  if(b.dataset.t==='bi')renderBills();
+  render();setTimeout(fit,30);
+});
+
+/* ---------- issued bills ---------- */
+let biDel=null,biT=null;
+function renderBills(){
+  const q=$('biSearch').value.trim().toLowerCase();
+  const all=LS.get('inv_history',[]).sort((a,b)=>b.savedAt-a.savedAt);
+  const list=all.filter(r=>!q||[r.no,r.issued,dmy(r.date),r.items.map(i=>i.desc).join(' ')].join(' ').toLowerCase().includes(q));
+  $('biCount').textContent=`${list.length} bill(s)`+(all.length?` • total value LKR ${fmt(list.reduce((a,r)=>a+r.total,0))}`:'');
+  $('biBody').innerHTML=list.length?list.map(r=>`<tr>
+    <td>${esc(r.no)}</td><td style="white-space:nowrap">${dmy(r.date)}</td><td>${esc(r.issued||'-')}</td>
+    <td>${r.items.map(i=>`${i.qty} × ${esc(i.desc)}`).join('<br>')}</td><td>${fmt(r.total)}</td>
+    <td style="white-space:nowrap"><button class="sm sec" data-l="${esc(r.no)}">Open</button> <button class="sm danger" data-x="${esc(r.no)}">${biDel===r.no?'Sure?':'Delete'}</button></td></tr>`).join('')
+    :'<tr><td colspan="6" class="hint">No bills yet. A bill is saved here when you download its JPG or PDF.</td></tr>';
+}
+$('biSearch').addEventListener('input',renderBills);
+$('biBody').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset.l){
+    const r=LS.get('inv_history',[]).find(x=>x.no===t.dataset.l);if(!r)return;
+    $('issued').value=r.issued;$('invNo').value=r.no;$('date').value=r.date;$('due').value=r.due;
+    items=r.items.map(i=>({cat:i.cat||'Frame',pkgId:'',desc:i.desc,price:i.price,qty:i.qty}));
+    closeAdmin();toast('Bill loaded');
+  }
+  if(t.dataset.x){
+    if(biDel===t.dataset.x){LS.set('inv_history',LS.get('inv_history',[]).filter(x=>x.no!==t.dataset.x));biDel=null;renderBills();toast('Deleted');}
+    else{biDel=t.dataset.x;renderBills();clearTimeout(biT);biT=setTimeout(()=>{biDel=null;renderBills();},3000);}
+  }
+});
+let editRow=null,delArm=null,delTimer=null;
+function renderPk(){
+  document.querySelectorAll('.pkcol').forEach(col=>{
+    const cat=col.dataset.cat,q=col.querySelector('.ps').value.trim().toLowerCase();
+    const list=packages.filter(p=>p.cat===cat&&p.name.toLowerCase().includes(q));
+    col.querySelector('.pb').innerHTML=list.length?list.map(p=>p.id===editRow
+      ?`<tr><td><input class="en" value="${esc(p.name)}"></td><td><input class="ep" type="number" min="0" value="${p.price}" style="width:80px"></td><td style="white-space:nowrap"><button class="sm" data-s="${p.id}">Save</button> <button class="sm sec" data-c="1">Cancel</button></td></tr>`
+      :`<tr><td>${esc(p.name)}</td><td>${fmt(p.price)}</td><td style="white-space:nowrap"><button class="sm sec" data-e="${p.id}">Edit</button> <button class="sm danger" data-d="${p.id}">${delArm===p.id?'Sure?':'Delete'}</button></td></tr>`).join('')
+      :'<tr><td colspan="3" class="hint">No packages found</td></tr>';
+  });
+}
+function addPackage(col){
+  const name=col.querySelector('.pn').value.trim(),priceStr=col.querySelector('.pp').value;
+  if(!name||priceStr===''){toast('Enter package name and price');return;}
+  packages.push({id:Date.now()+Math.floor(Math.random()*1000),cat:col.dataset.cat,name,price:+priceStr});
+  LS.set('inv_packages',packages);
+  col.querySelector('.pn').value='';col.querySelector('.pp').value='';col.querySelector('.ps').value='';
+  renderPk();renderItems();toast('Package added');
+}
+$('t-pk').addEventListener('click',e=>{
+  const t=e.target,col=t.closest('.pkcol');
+  if(t.classList.contains('pa')){addPackage(col);return;}
+  if(t.dataset.e){editRow=+t.dataset.e;delArm=null;renderPk();return;}
+  if(t.dataset.c){editRow=null;renderPk();return;}
+  if(t.dataset.s){
+    const tr=t.closest('tr'),name=tr.querySelector('.en').value.trim(),price=+tr.querySelector('.ep').value;
+    if(!name){toast('Name cannot be empty');return;}
+    const p=packages.find(p=>p.id===+t.dataset.s);p.name=name;p.price=price;
+    LS.set('inv_packages',packages);editRow=null;renderPk();renderItems();toast('Saved');return;}
+  if(t.dataset.d){
+    const id=+t.dataset.d;
+    if(delArm===id){packages=packages.filter(p=>p.id!==id);LS.set('inv_packages',packages);delArm=null;renderPk();renderItems();toast('Deleted');}
+    else{delArm=id;renderPk();clearTimeout(delTimer);delTimer=setTimeout(()=>{delArm=null;renderPk();},3000);}
+  }
+});
+$('t-pk').addEventListener('input',e=>{if(e.target.classList.contains('ps'))renderPk();});
+$('t-pk').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.classList.contains('pn')||e.target.classList.contains('pp')))addPackage(e.target.closest('.pkcol'));});
+function toast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#3a3632;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),1800);}
+const unesc=t=>t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+function loadSettingsForm(){
+  $('sName').value=settings.name;$('sSub').value=settings.sub;
+  $('sAddr').value=unesc(settings.addr.replace(/<\/?b>/g,''));
+  $('sBank').value=settings.bank;$('sTerms').value=settings.terms;$('sSign').value=settings.sign;
+}
+function readSettingsForm(){
+  const lines=$('sAddr').value.split('\n');
+  return {...settings,name:$('sName').value,sub:$('sSub').value,
+    addr:lines.map((l,i)=>i?esc(l):'<b>'+esc(l)+'</b>').join('\n'),
+    bank:$('sBank').value,terms:$('sTerms').value,sign:$('sSign').value};
+}
+$('t-bz').addEventListener('input',e=>{if(e.target.type!=='file')render(readSettingsForm());});
+$('sSave').onclick=()=>{settings=readSettingsForm();LS.set('inv_settings',settings);render();toast('Saved');};
+$('sRevert').onclick=()=>{loadSettingsForm();render();toast('Reverted to saved details');};
+$('sLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{settings.logo=r.result;LS.set('inv_settings',settings);render(readSettingsForm());toast('Logo updated');};r.readAsDataURL(f);};
+$('sLogoClear').onclick=()=>{settings.logo='';LS.set('inv_settings',settings);render();};
+$('exp').onclick=()=>{
+  const blob=new Blob([JSON.stringify({packages,settings,history:LS.get('inv_history',[]),counter:LS.get('inv_counter',1)},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='invoice-data.json';a.click();
+};
+$('impBtn').onclick=()=>$('imp').click();
+$('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);
+    if(d.packages){packages=d.packages;LS.set('inv_packages',packages);}
+    if(d.settings){settings={...DEF_SETTINGS,...d.settings};LS.set('inv_settings',settings);}
+    if(d.history)LS.set('inv_history',d.history);
+    if(d.counter)LS.set('inv_counter',d.counter);
+    renderPk();renderItems();loadSettingsForm();render();alert('Imported');}catch(err){alert('Invalid file');}};r.readAsText(f);};
+
+resetForm();
+document.fonts.ready.then(()=>render());
+</script>
+</body>
+</html>
