@@ -121,6 +121,11 @@ html{-webkit-text-size-adjust:100%}
 .pcsel{margin-bottom:6px}
 .addrow2{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:10px}
 #catBox{margin-top:18px}
+
+.cols,.rowx{grid-template-columns:1fr 110px 60px 100px}
+.rowx .det{font-size:11.5px;line-height:1.55;margin-top:5px;white-space:pre-line;letter-spacing:.04em;color:#5a554e}
+.stepper{display:flex;gap:6px}.stepper input{text-align:center;font-weight:700}.stepper button{padding:0 14px}
+.pd{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -142,7 +147,7 @@ html{-webkit-text-size-adjust:100%}
       <label>Issued To</label>
       <input id="issued" placeholder="e.g. Mr. Supun Palihawadana">
       <div class="row2">
-        <div><label>Invoice No</label><input id="invNo"></div>
+        <div><label>Invoice No</label><div class="stepper"><button type="button" class="sec" id="invPrev" title="Previous number">◀</button><input id="invNo" inputmode="numeric"><button type="button" class="sec" id="invNext" title="Next number">▶</button></div></div>
         <div></div>
         <div><label>Date</label><input type="date" id="date"></div>
         <div><label>Due Date</label><input type="date" id="due"></div>
@@ -190,6 +195,7 @@ html{-webkit-text-size-adjust:100%}
           <div class="pkcol" data-cat="Frame">
             <h3>🖼 Frame packages</h3>
             <div class="addrow"><input class="pn" placeholder="Package name"><input class="pp" type="number" min="0" placeholder="Price"><button class="pa">Add</button></div>
+            <textarea class="pd" rows="3" placeholder="Details (optional) – one line each, shown under the description on the bill"></textarea>
             <input class="ps" placeholder="🔍 Search frame packages...">
             <table class="pk"><thead><tr><th>Package</th><th>Price</th><th></th></tr></thead><tbody class="pb"></tbody></table>
           </div>
@@ -197,6 +203,7 @@ html{-webkit-text-size-adjust:100%}
             <h3>📷 Photography packages</h3>
             <select class="pcsel"></select>
             <div class="addrow"><input class="pn" placeholder="Package name"><input class="pp" type="number" min="0" placeholder="Price"><button class="pa">Add</button></div>
+            <textarea class="pd" rows="3" placeholder="Details (optional) – one line each, shown under the description on the bill"></textarea>
             <div class="row2"><input class="ps" placeholder="🔍 Search..."><select class="pcf"></select></div>
             <table class="pk"><thead><tr><th>Package</th><th>Category</th><th>Price</th><th></th></tr></thead><tbody class="pb"></tbody></table>
           </div>
@@ -287,8 +294,23 @@ let settings={...DEF_SETTINGS,...LS.get('inv_settings',{})};
 let packages=LS.get('inv_packages',[{id:1,cat:'Frame',name:'5*7 Frame with Print & Laminate(Cold)',price:600}]);
 const DEFAULT_PCATS=[{id:'graduation',name:'Graduation'},{id:'couple',name:'Couple Shoot'},{id:'event',name:'Event'},{id:'birthday',name:'Birthday'},{id:'single',name:'Single Shoot'},{id:'baby',name:'Baby Shoot'}];
 let pcats=LS.get('inv_pcats',DEFAULT_PCATS);
-const newItem=()=>({cat:'Frame',sub:'',pkgId:'',desc:'',price:0,qty:1});
-const newCustom=()=>({cat:'Custom',custom:true,sub:'',pkgId:'',desc:'',price:0,qty:1});
+const newItem=()=>({cat:'Frame',sub:'',pkgId:'',desc:'',details:'',price:0,qty:1});
+const newCustom=()=>({cat:'Custom',custom:true,sub:'',pkgId:'',desc:'',details:'',price:0,qty:1});
+(function seedGraduation(){
+  if(LS.get('inv_seed_grad_v1',false))return;
+  let c=pcats.find(c=>c.name.toLowerCase()==='graduation');
+  if(!c){c={id:'graduation',name:'Graduation'};pcats.unshift(c);LS.set('inv_pcats',pcats);}
+  const common='\nFamily Photos Included\nHigh Resolution Retouched Images\nEdited Soft Copies (Google Drive)';
+  const seed=[
+    {name:'Package 01 - Individual',price:7000,details:'35-45 Photos\n1 Hour Session'+common},
+    {name:'Package 02 - Couple',price:10000,details:'40-50 Photos\n45 Minutes Session'+common},
+    {name:'Package 03 - Group (2-5) (PP)',price:4000,details:'30-40 Photos\n40 Minutes Session'+common},
+    {name:'Package 04 - Group (6-9) (PP)',price:3500,details:'30-40 Photos\n30 Minutes Session'+common}
+  ];
+  seed.forEach((x,i)=>{if(!packages.some(p=>p.cat==='Photography'&&p.sub===c.id&&p.name===x.name))
+    packages.push({id:Date.now()+i,cat:'Photography',sub:c.id,name:x.name,price:x.price,details:x.details});});
+  LS.set('inv_packages',packages);LS.set('inv_seed_grad_v1',true);
+})();
 let items=[newItem()];
 let editId=null;
 
@@ -296,7 +318,9 @@ const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dmy=v=>{if(!v)return'';const[y,m,d]=v.split('-');return `${d}.${m}.${y}`};
 const todayISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const nextNo=()=>String(LS.get('inv_counter',1)).padStart(4,'0');
+const nextNo=()=>String(Math.max(105,LS.get('inv_counter',105))).padStart(4,'0');
+function stepNo(d){const n=parseInt($('invNo').value,10),b=isNaN(n)?parseInt(nextNo(),10):n;$('invNo').value=String(Math.max(1,b+d)).padStart(4,'0');render();}
+$('invPrev').onclick=()=>stepNo(-1);$('invNext').onclick=()=>stepNo(1);
 
 /* ---------- init form ---------- */
 function resetForm(){
@@ -323,8 +347,9 @@ function renderItems(){
         <div><label>Total</label><input disabled value="${fmt(it.price*it.qty)}"></div>
       </div>
       <div class="btns"><button class="sm danger" data-del="${i}">Remove</button></div>`;
+    const det=`<label>Details (optional – shown under the description on the bill)</label><textarea rows="3" data-i="${i}" data-f="details" placeholder="One line each">${esc(it.details||'')}</textarea>`;
     if(it.custom)return `<div class="item"><span class="tag">Custom item</span>
-      <label>Description</label><input data-i="${i}" data-f="desc" value="${esc(it.desc)}" placeholder="e.g. Extra album page">${nums}</div>`;
+      <label>Description</label><input data-i="${i}" data-f="desc" value="${esc(it.desc)}" placeholder="e.g. Extra album page">${det}${nums}</div>`;
     const photo=it.cat==='Photography';
     const typeSel=`<div><label>Type</label><select data-i="${i}" data-f="cat"><option ${it.cat==='Frame'?'selected':''}>Frame</option><option ${photo?'selected':''}>Photography</option></select></div>`;
     const catSel=photo?`<div><label>Category</label><select data-i="${i}" data-f="sub"><option value="">— select category —</option>${itemCats().map(c=>`<option value="${c.id}" ${c.id===it.sub?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>`:'';
@@ -333,11 +358,12 @@ function renderItems(){
     const pkgSel=`<div><label>Package</label><select data-i="${i}" data-f="pkg" ${wait?'disabled':''}><option value="">${wait?'— select category first —':'— select —'}</option>${opts}</select></div>`;
     const top=photo?`<div class="row2">${typeSel}${catSel}</div>${pkgSel}`:`<div class="row2">${typeSel}${pkgSel}</div>`;
     return `<div class="item">${top}
-      <label>Description</label><input data-i="${i}" data-f="desc" value="${esc(it.desc)}">${nums}</div>`}).join('');
+      <label>Description</label><input data-i="${i}" data-f="desc" value="${esc(it.desc)}">${det}${nums}</div>`}).join('');
 }
 $('items').addEventListener('input',e=>{
   const t=e.target,i=+t.dataset.i,f=t.dataset.f;if(isNaN(i))return;
   if(f==='desc')items[i].desc=t.value;
+  if(f==='details')items[i].details=t.value;
   if(f==='price'||f==='qty'){items[i][f]=+t.value||0;
     const it=items[i];t.closest('.item').querySelector('input[disabled]').value=fmt(it.price*it.qty);}
   render();
@@ -347,7 +373,7 @@ $('items').addEventListener('change',e=>{
   if(f==='cat'){items[i].cat=t.value;items[i].sub='';items[i].pkgId='';renderItems();}
   if(f==='sub'){items[i].sub=t.value;items[i].pkgId='';renderItems();}
   if(f==='pkg'){const p=packages.find(p=>String(p.id)===t.value);
-    if(p){items[i].pkgId=p.id;items[i].desc=p.name;items[i].price=p.price;}else items[i].pkgId='';
+    if(p){items[i].pkgId=p.id;items[i].desc=p.name;items[i].details=p.details||'';items[i].price=p.price;}else items[i].pkgId='';
     renderItems();}
   render();
 });
@@ -381,7 +407,7 @@ function render(draft){
   $('bDate').textContent=dmy($('date').value);
   $('bDue').textContent=dmy($('due').value);
   const rows=its.filter(it=>it.desc||it.price);
-  $('bRows').innerHTML=rows.map(it=>`<div class="rowx"><span>${esc(it.desc)}</span><span>${fmt(it.price)}</span><span>${it.qty}</span><span>${fmt(it.price*it.qty)}</span></div>`).join('');
+  $('bRows').innerHTML=rows.map(it=>`<div class="rowx"><span>${esc(it.desc)}${it.details?`<div class="det">${esc(it.details)}</div>`:''}</span><span>${fmt(it.price)}</span><span>${it.qty}</span><span>${fmt(it.price*it.qty)}</span></div>`).join('');
   const c=calc(rows,sample),hasD=c.d>0;
   $('bSub2').textContent='LKR '+fmt(c.sub);
   $('bDiscRow').style.display=hasD?'flex':'none';
@@ -419,10 +445,10 @@ function saveHistory(){
   const its=items.filter(it=>it.desc||it.price);if(!its.length)return;
   const c=calc(its);
   const rec={no:$('invNo').value,issued:$('issued').value.trim(),date:$('date').value,due:$('due').value,
-    items:its.map(({cat,desc,price,qty})=>({cat,desc,price,qty})),total:c.total,disc:c.d,dt:c.t,dv:c.v,savedAt:Date.now()};
+    items:its.map(({cat,desc,details,price,qty})=>({cat,desc,details:details||'',price,qty})),total:c.total,disc:c.d,dt:c.t,dv:c.v,savedAt:Date.now()};
   const h=LS.get('inv_history',[]).filter(x=>x.no!==rec.no);h.push(rec);LS.set('inv_history',h);
 }
-function bump(){saveHistory();const n=parseInt($('invNo').value,10);if(!isNaN(n)&&n>=LS.get('inv_counter',1))LS.set('inv_counter',n+1);}
+function bump(){saveHistory();const n=parseInt($('invNo').value,10);if(!isNaN(n)){const nx=n+1;LS.set('inv_counter',Math.max(nx,LS.get('inv_counter',105)));$('invNo').value=String(nx).padStart(4,'0');render();toast('Saved. Invoice no. is now '+$('invNo').value);}}
 $('dlJpg').onclick=async()=>{
   const c=await capture();
   const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.95);a.download=fname('jpg');a.click();bump();
@@ -505,7 +531,7 @@ $('biBody').addEventListener('click',e=>{
   if(t.dataset.l){
     const r=LS.get('inv_history',[]).find(x=>x.no===t.dataset.l);if(!r)return;
     $('issued').value=r.issued;$('invNo').value=r.no;$('date').value=r.date;$('due').value=r.due;
-    items=r.items.map(i=>({cat:i.cat||'Frame',custom:i.cat==='Custom',sub:'',pkgId:'',desc:i.desc,price:i.price,qty:i.qty}));
+    items=r.items.map(i=>({cat:i.cat||'Frame',custom:i.cat==='Custom',sub:'',pkgId:'',desc:i.desc,details:i.details||'',price:i.price,qty:i.qty}));
     $('discType').value=r.dt||'none';$('discVal').value=r.dv||'';syncDisc();
     closeAdmin();toast('Bill loaded');
   }
@@ -528,8 +554,8 @@ function renderPk(){
     const list=packages.filter(p=>p.cat===cat&&(p.name+' '+(photo?catName(p.sub):'')).toLowerCase().includes(q)&&(!fl||(fl==='__none'?!validCat(p.sub):p.sub===fl)));
     if(photo)list.sort((x,y)=>{const ix=pcats.findIndex(c=>c.id===x.sub),iy=pcats.findIndex(c=>c.id===y.sub);return (ix<0?99:ix)-(iy<0?99:iy);});
     col.querySelector('.pb').innerHTML=list.length?list.map(p=>p.id===editRow
-      ?`<tr><td><input class="en" value="${esc(p.name)}"></td>${photo?`<td><select class="ec">${catOpts(p.sub,'— category —')}</select></td>`:''}<td><input class="ep" type="number" min="0" value="${p.price}" style="width:80px"></td><td style="white-space:nowrap"><button class="sm" data-s="${p.id}">Save</button> <button class="sm sec" data-c="1">Cancel</button></td></tr>`
-      :`<tr><td>${esc(p.name)}</td>${photo?`<td>${esc(catName(p.sub))}</td>`:''}<td>${fmt(p.price)}</td><td style="white-space:nowrap"><button class="sm sec" data-e="${p.id}">Edit</button> <button class="sm danger" data-d="${p.id}">${delArm===p.id?'Sure?':'Delete'}</button></td></tr>`).join('')
+      ?`<tr><td><input class="en" value="${esc(p.name)}"><textarea class="ed" rows="4" placeholder="Details – one line each" style="margin-top:4px">${esc(p.details||'')}</textarea></td>${photo?`<td><select class="ec">${catOpts(p.sub,'— category —')}</select></td>`:''}<td><input class="ep" type="number" min="0" value="${p.price}" style="width:80px"></td><td style="white-space:nowrap"><button class="sm" data-s="${p.id}">Save</button> <button class="sm sec" data-c="1">Cancel</button></td></tr>`
+      :`<tr><td>${esc(p.name)}${p.details?`<div class="hint" style="white-space:pre-line">${esc(p.details)}</div>`:''}</td>${photo?`<td>${esc(catName(p.sub))}</td>`:''}<td>${fmt(p.price)}</td><td style="white-space:nowrap"><button class="sm sec" data-e="${p.id}">Edit</button> <button class="sm danger" data-d="${p.id}">${delArm===p.id?'Sure?':'Delete'}</button></td></tr>`).join('')
       :`<tr><td colspan="${photo?4:3}" class="hint">No packages found</td></tr>`;
   });
 }
@@ -547,9 +573,9 @@ function addPackage(col){
   const sub=photo?col.querySelector('.pcsel').value:'';
   if(photo&&!sub){toast('Choose a category for this photography package');return;}
   if(!name||priceStr===''){toast('Enter package name and price');return;}
-  packages.push({id:Date.now()+Math.floor(Math.random()*1000),cat:col.dataset.cat,sub,name,price:+priceStr});
+  packages.push({id:Date.now()+Math.floor(Math.random()*1000),cat:col.dataset.cat,sub,name,price:+priceStr,details:col.querySelector('.pd').value.trim()});
   LS.set('inv_packages',packages);
-  col.querySelector('.pn').value='';col.querySelector('.pp').value='';col.querySelector('.ps').value='';
+  col.querySelector('.pn').value='';col.querySelector('.pp').value='';col.querySelector('.pd').value='';col.querySelector('.ps').value='';
   if(photo)col.querySelector('.pcf').value='';
   renderCats();renderItems();toast('Package added');
 }
@@ -563,7 +589,7 @@ $('t-pk').addEventListener('click',e=>{
     const p=packages.find(p=>p.id===+t.dataset.s);
     if(!name){toast('Name cannot be empty');return;}
     if(p.cat==='Photography'){const sub=tr.querySelector('.ec').value;if(!sub){toast('Choose a category');return;}p.sub=sub;}
-    p.name=name;p.price=price;
+    p.name=name;p.price=price;p.details=tr.querySelector('.ed').value.trim();
     LS.set('inv_packages',packages);editRow=null;renderCats();renderItems();toast('Saved');return;}
   if(t.dataset.d){
     const id=+t.dataset.d;
