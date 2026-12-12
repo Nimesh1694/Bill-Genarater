@@ -1,10 +1,9 @@
-// Paste your Firebase web-app config here (see SETUP.md, step 4).
-// While this is empty, the app works in "local only" mode (data stays on this device).
+// Firebase web-app config for the invoice site (cloud sync ON).
 window.FIREBASE_CONFIG = {
-  // apiKey: "AIza...",
-  // authDomain: "your-project.firebaseapp.com",
-  // projectId: "your-project",
-  // storageBucket: "your-project.appspot.com",
-  // messagingSenderId: "1234567890",
-  // appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyAKxmB4-xmkXLxSSr0TCuqbdI9EnCIpxXw",
+  authDomain: "inura-invoice.firebaseapp.com",
+  projectId: "inura-invoice",
+  storageBucket: "inura-invoice.firebasestorage.app",
+  messagingSenderId: "571807525421",
+  appId: "1:571807525421:web:726b777b599f30e473e6a4"
 };
