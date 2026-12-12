@@ -142,6 +142,8 @@ html{-webkit-text-size-adjust:100%}
     <h2>📷 Sign in</h2>
     <div class="hint" id="gateMsg">Loading…</div>
     <div id="gForm" style="display:none">
+      <button id="gGoogle" style="width:100%;margin-top:6px">Continue with Google</button>
+      <div class="hint" style="text-align:center;margin:12px 0 0">— or sign in with email —</div>
       <label>Email</label><input id="gEmail" type="email" autocomplete="username">
       <label>Password</label><input id="gPass" type="password" autocomplete="current-password">
       <div class="btns"><button id="gGo">Sign in</button></div>
@@ -740,7 +742,7 @@ function startListener(){
     if(changed){saveMeta();if(inited)refreshFromStore();}
   },()=>setStat('☁ Offline','#ffd58a'));
 }
-const authMsg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'Wrong email or password.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Try again in a few minutes.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
+const authMsg=e=>({'auth/popup-closed-by-user':'Sign-in window was closed.','auth/cancelled-popup-request':'Sign-in was cancelled.','auth/popup-blocked':'Your browser blocked the sign-in popup. Allow popups for this site and try again.','auth/unauthorized-domain':'This website is not in Firebase → Authentication → Settings → Authorized domains.','auth/operation-not-allowed':'This sign-in method is not enabled in Firebase yet.','auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'Wrong email or password.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Try again in a few minutes.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
 async function boot(){
   const cfg=window.FIREBASE_CONFIG;
   if(!cfg||!cfg.apiKey){setStat('Local only – config not loaded','#ffd58a');init();return;}
@@ -754,6 +756,11 @@ async function boot(){
     catch(e){$('gMsg').textContent=authMsg(e);}
   };
   $('gGo').onclick=go;
+  $('gGoogle').onclick=async()=>{
+    $('gMsg').textContent='';
+    try{await cloud.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}
+    catch(e){$('gMsg').textContent=authMsg(e);}
+  };
   ['gEmail','gPass'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')go();}));
   $('signOut').onclick=()=>cloud.auth.signOut();
   cloud.auth.onAuthStateChanged(async u=>{
