@@ -143,6 +143,7 @@ html{-webkit-text-size-adjust:100%}
     <div class="hint" id="gateMsg">Loading…</div>
     <div id="gForm" style="display:none">
       <button id="gGoogle" style="width:100%;margin-top:6px">Continue with Google</button>
+      <button id="gRedirect" class="sec" style="width:100%;margin-top:8px;display:none">Popup blocked? Sign in with Google on this page instead</button>
       <div class="hint" style="text-align:center;margin:12px 0 0">— or sign in with email —</div>
       <label>Email</label><input id="gEmail" type="email" autocomplete="username">
       <label>Password</label><input id="gPass" type="password" autocomplete="current-password">
@@ -759,8 +760,10 @@ async function boot(){
   $('gGoogle').onclick=async()=>{
     $('gMsg').textContent='';
     try{await cloud.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}
-    catch(e){$('gMsg').textContent=authMsg(e);}
+    catch(e){$('gMsg').textContent=authMsg(e);if(e.code==='auth/popup-blocked')$('gRedirect').style.display='';}
   };
+  $('gRedirect').onclick=()=>{$('gMsg').textContent='';cloud.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()).catch(e=>{$('gMsg').textContent=authMsg(e);});};
+  if(cloud.auth.getRedirectResult)cloud.auth.getRedirectResult().catch(e=>{$('gMsg').textContent=authMsg(e);});
   ['gEmail','gPass'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')go();}));
   $('signOut').onclick=()=>cloud.auth.signOut();
   cloud.auth.onAuthStateChanged(async u=>{
