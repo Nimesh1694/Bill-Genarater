@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,700&family=Monsieur+La+Doulaise&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=20261212"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -743,7 +743,8 @@ function startListener(){
 const authMsg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'Wrong email or password.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Try again in a few minutes.','auth/network-request-failed':'No internet connection.'}[e.code]||e.message);
 async function boot(){
   const cfg=window.FIREBASE_CONFIG;
-  if(!cfg||!cfg.apiKey||typeof firebase==='undefined'){setStat(cfg&&cfg.apiKey?'Local only (offline)':'Local only','#ccc');init();return;}
+  if(!cfg||!cfg.apiKey){setStat('Local only – config not loaded','#ffd58a');init();return;}
+  if(typeof firebase==='undefined'){setStat('Local only – Firebase library blocked','#ffd58a');init();return;}
   try{firebase.initializeApp(cfg);cloud.auth=firebase.auth();cloud.db=firebase.firestore();}
   catch(e){setStat('Local only','#ccc');init();return;}
   cloud.on=true;$('signOut').style.display='';$('gate').style.display='flex';
